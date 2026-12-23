@@ -11,6 +11,7 @@ parent: Set-based test
 
 * The commands are the same as the step 2 for single-variant assoc tests, except that 
     * A group file is specified (--groupFile), which contains the genetic marker IDs, annotations and weights (if any) for each set to be tested
+* Set-based tests are supported for binary and quantitative traits, not for survival (time-to-event) traits
 * Allow for multiple maskes for each set (gene or region)
     * Use --annotation_in_groupTest to list different annotations, seperated by comma. Within each annotation combination, annotations are seperated by ':'
         * e.g. "lof,missense:lof,missense:lof:synonymous" is to test lof only, missense+lof, and missense+lof+synonymous
