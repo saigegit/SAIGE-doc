@@ -14,6 +14,7 @@ parent: Single-variant test
 * To query and test a subset of markers 
 * * both variant IDs (chr:pos:ref:alt) and range of chromosome positions (chr start end) (--idstoIncludeFile=./input/includeID.list_1, --rangestoIncludeFile=./input/includerange.txt)
 * * for VCF and SAV input, when query with chromosome range,  only one range of chromosome positions can be specified (--rangestoIncludeFile=./input/includerange_oneline.txt)
+* * known issue with marker lists and --chrom: use one list per chromosome, see [Using a marker list](#marker-list)
 * --markers_per_chunk can be used to specify the number of markers to test and output as one chunk. default=10000. Note that a small number may slow down the job. It is required that this number is >= 1000.  
 * If LOCO=TRUE (by default), --chrom MUST be specified, so genotype/dosage file should only contain one chromosome 
 * For VCF/BCF/SAV input, --vcfField=DS to test dosages and  --vcfField=GT to test genotypes. Use --vcfFile to specify VCF, BCF or SAV files. For VCF and BCF input, a .csi index file is required in the same directory. For SAV input, a .s1r index file created with savvy is required in the same directory. Index files need to have the same name as the VCF, BCF, or SAV files with suffix: csi or s1r. Note: --vcfFileIndex is used to specify the index file. This option will be removed in the next version (v1.1.4). 
@@ -28,6 +29,25 @@ Rscript step2_SPAtests.R --help
 * For binary traits, use *--is_output_moreDetails=TRUE* to output heterozygous and homozygous counts as well as allele frequencies in cases and controls
 * For binary traits,, effect sizes can be estimated more accurately through the Firth's Bias-Reduced Logistic Regression by setting
 * --is_Firth_beta=TRUE and --pCutoffforFirth=0.05. The effect sizes of markers with p-value <= pCutoffforFirth will be estimated through the Firth's Bias-Reduced Logistic Regression. 
+
+
+### Using a marker list (--idstoIncludeFile) with --chrom {#marker-list}
+
+**Known issue for BGEN input in version 1.4.2 and later (including 1.5.5):** when *--idstoIncludeFile* is used together with *--chrom* (required if LOCO=TRUE), in single-variant tests:
+
+* listed variants on **other chromosomes** can also be tested. With LOCO=TRUE they are tested with the model of the chromosome given by --chrom, so their results are not correct.
+* if the list has more variants than *--markers_per_chunk* (default=10000), each variant is written several times. The repeated rows are identical.
+
+**VCF, BCF and SAV input:** listed variants on other chromosomes are also tested, as in the first point. Rows are not repeated.
+
+**What to do:**
+
+* Use one marker list per chromosome, containing only variants on the chromosome given by --chrom.
+* For BGEN input, keep each list to at most --markers_per_chunk variants. For a longer list, increase --markers_per_chunk to at least the number of variants in the list, or split the list.
+
+**If you already have results:** remove repeated rows. If LOCO=TRUE was used, also remove the rows in which CHR is not the chromosome given by --chrom, and test these variants again with their own --chrom. The other rows are correct. Step 1 does not need to be repeated.
+
+PLINK input (--bedFile), and BGEN input without --idstoIncludeFile, are not affected.
 
 
 ### full GRM was used for fitting the model in Step 1. Variance ratio MUST be estimated.
