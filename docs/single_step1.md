@@ -74,6 +74,7 @@ Rscript step1_fitNULLGLMM.R --help
 
 #### Estimating variance ratio with random markers. This will speed up Step 2 with a fast test (set is_fastTest=TRUE in Step 2)
 * Use --skipVarianceRatioEstimation=FALSE
+* Use --useSparseGRMforVarRatio=TRUE. Without it, the variance ratio file has no ratio for the sparse GRM, and Step 2 stops if --sparseGRMFile is given
 * Specify the plink file containing markers that will be used for variance ratio estimation with --plinkFile. e.g. **--plinkFile=./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr**
 * Only a small subset of randomly selected markers are needed in the plink file. e.g. **--plinkFile=./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr_random1000**. This can reduce the memory usage for reading in plink file.
 
@@ -93,6 +94,7 @@ Rscript step1_fitNULLGLMM.R --help
         --plinkFile=./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr_random1000 \
         --phenoFile=./input/pheno_1000samples.txt_withdosages_withBothTraitTypes.txt \
         --skipVarianceRatioEstimation=FALSE \
+        --useSparseGRMforVarRatio=TRUE \
         --phenoCol=y_binary \
         --covarColList=x1,x2 \
         --qCovarColList=x2  \

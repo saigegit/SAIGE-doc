@@ -108,7 +108,7 @@ java -jar dxCompiler-2.10.1.jar compile saige_null_sGRM_vr_withinfo.wdl -project
 
 ```
 #1. calculate allele counts for each marker in the large plink file with hard called genotypes
-plink2 --bfile ${PLINK_file_hard_called} --freq count --out ${OUTPUT_prefix_counts}
+plink2 --bfile ${PLINK_file_hard_called} --freq counts --out ${OUTPUT_prefix_counts}
 
 #2 randomly extract IDs for markers falling in the two MAC categories
 cat <(tail -n +2 ${OUTPUT_prefix_counts}.acount | awk '(($6-$5) < 20 && ($6-$5) >= 10) || ($5 < 20 && $5 >= 10) {print $2}' | shuf -n 1000) \

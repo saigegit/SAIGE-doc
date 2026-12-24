@@ -12,7 +12,7 @@ has_toc: false
 - First, estimate the categorical variance ratios with full and sparse GRMs
     - Use --sparseGRMFile and --sparseGRMSampleIDFile for the sparse GRM and --useSparseGRMforVarRatio=TRUE
     - Use --isCateVarianceRatio=TRUE to esrimate categotical variance ratios
-    - Use --skipModelFitting=FASLE to avoid re-fitting the null model. With --outputPrefix=prefix, the prgoram will read in the model from prefix.rda. Using --outputPrefix_varRatio to specify a seperate file prefix for the new variance ratio results if you try to avoid overwrite the previous variance ratio file, otherwise --IsOverwriteVarianceRatioFile=TRUE can be used to overwrite the previous file. 
+    - Use --skipModelFitting=TRUE to avoid re-fitting the null model. With --outputPrefix=prefix, the prgoram will read in the model from prefix.rda. Using --outputPrefix_varRatio to specify a seperate file prefix for the new variance ratio results if you try to avoid overwrite the previous variance ratio file, otherwise --IsOverwriteVarianceRatioFile=TRUE can be used to overwrite the previous file. 
     - *Note: at least ~200 markers with 10<= MAC < 20 need to be added in the plink file specified with --plinkFile, which will be used for estimating variance ratio for lower MAF categories.* 
 
  
@@ -54,6 +54,7 @@ a. (fast) Use sparse GRM to fit the null model, estimate the variance ratios, an
         --sampleIDColinphenoFile=IID \
         --traitType=binary        \
         --isCateVarianceRatio=TRUE      \
+        --useSparseGRMforVarRatio=TRUE  \
         --outputPrefix=./output/example_binary_sparseGRM        \
         --IsOverwriteVarianceRatioFile=TRUE
 
@@ -68,8 +69,8 @@ a. (fast) Use sparse GRM to fit the null model, estimate the variance ratios, an
         --SAIGEOutputFile=./output/genotype_100markers_marker_bgen_Firth.txt    \
         --minMAF=0 \
         --minMAC=20 \
-        --GMMATmodelFile=./output/example_binary_sparseGRM_vr.rda \
-        --varianceRatioFile=./output/example_binary_sparseGRM_vr.varianceRatio.txt  \
+        --GMMATmodelFile=./output/example_binary_sparseGRM.rda \
+        --varianceRatioFile=./output/example_binary_sparseGRM.varianceRatio.txt  \
         --LOCO=FALSE \
         --is_Firth_beta=TRUE    \
         --pCutoffforFirth=0.05 \
@@ -90,7 +91,7 @@ a. (fast) Use sparse GRM to fit the null model, estimate the variance ratios, an
         --minMAC=0.5 \
         --sampleFile=./input/samplelist.txt \
         --GMMATmodelFile=./output/example_binary_sparseGRM.rda \
-        --varianceRatioFile=./output/example_binary_sparseGRM_vr.varianceRatio.txt      \
+        --varianceRatioFile=./output/example_binary_sparseGRM.varianceRatio.txt      \
         --sparseGRMFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx   \
         --sparseGRMSampleIDFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx.sampleIDs.txt  \
         --groupFile=./input/group_new_chrposa1a2.txt    \

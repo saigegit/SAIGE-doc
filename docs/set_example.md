@@ -8,7 +8,7 @@ parent: Set-based test
 
 
 ### Example 1
-* Fitting the null model using a sparse GRM (--useSparseGRMtoFitNULL=TRUE) and estimating categorical variance ratios (--isCateVarianceRatio=TRUE)
+* Fitting the null model using a sparse GRM (--useSparseGRMtoFitNULL=TRUE) and estimating categorical variance ratios (--isCateVarianceRatio=TRUE), also for the sparse GRM (--useSparseGRMforVarRatio=TRUE)
 * Multiple variance ratios need to be estimated based on different minor allele count categories with *--isCateVarianceRatio=TRUE*
     ** Different from Step 1 in SAIGE for single-variant tests in SAIGE, in which only a single variance ratio is estiamted
     ** By default, two variance ratios are estiamted for 10 <= MAC < 20 and MAC >= 20.
@@ -26,11 +26,11 @@ parent: Set-based test
     ```
     #(Optional) get ids for 1000 random markers for each MAC category
     ## calcuate allele counts for each marker in the large plink file
-    plink2 --bfile ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr --freq count --out ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr
+    plink2 --bfile ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr --freq counts --out ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr
 
     ## randomly extract IDs for markers falling in the two MAC categories
-    cat <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '((2*$6-$5) < 20 && (2*$6-$5) >= 10) || ($5 < 20 && $5 >= 10) {print $2}' | shuf -n 1000) \
-    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk ' $5 >= 20 && (2*$6-$5)>= 20 {print $2}' | shuf -n 1000) > ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forCate_vr.markerid.list
+    cat <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '(($6-$5) < 20 && ($6-$5) >= 10) || ($5 < 20 && $5 >= 10) {print $2}' | shuf -n 1000) \
+    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk ' $5 >= 20 && ($6-$5)>= 20 {print $2}' | shuf -n 1000) > ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forCate_vr.markerid.list
 
 
     ## extract markers from the large plink file
@@ -45,6 +45,7 @@ parent: Set-based test
         --plinkFile=./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forCate_vr \
         --phenoFile=./input/pheno_1000samples.txt_withdosages_withBothTraitTypes.txt \
         --isCateVarianceRatio=TRUE \
+        --useSparseGRMforVarRatio=TRUE \
         --phenoCol=y_binary \
         --covarColList=x1,x2 \
         --qCovarColList=x2  \

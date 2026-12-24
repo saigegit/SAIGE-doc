@@ -11,6 +11,7 @@ parent: Set-based test
 
 1.  When a sparse GRM is used to fit the null model (--useSparseGRMtoFitNULL=TRUE)
 
+   * Use *--useSparseGRMforVarRatio=TRUE* as well. Without it, the variance ratio file has no ratio for the sparse GRM, and Step 2 stops if --sparseGRMFile is given
    * Multiple variance ratios need to be estimated based on different minor allele count categories with *--isCateVarianceRatio=TRUE*
        ** Different from Step 1 in SAIGE for single-variant tests in SAIGE, in which only a single variance ratio is estiamted
        ** By default, two variance ratios are estiamted for 10 <= MAC < 20 and MAC >= 20.
@@ -21,11 +22,11 @@ parent: Set-based test
     ```
     #(Optional) get ids for 1000 random markers for each MAC category
     ## calcuate allele counts for each marker in the large plink file
-    plink2 --bfile ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr --freq count --out ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr
+    plink2 --bfile ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr --freq counts --out ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr
 
     ## randomly extract IDs for markers falling in the two MAC categories
-    cat <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '((2*$6-$5) < 20 && (2*$6-$5) >= 10) || ($5 < 20 && $5 >= 10) {print $2}' | shuf -n 1000) \
-    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk ' $5 >= 20 && (2*$6-$5)>= 20 {print $2}' | shuf -n 1000) > ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forCate_vr.markerid.list
+    cat <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '(($6-$5) < 20 && ($6-$5) >= 10) || ($5 < 20 && $5 >= 10) {print $2}' | shuf -n 1000) \
+    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk ' $5 >= 20 && ($6-$5)>= 20 {print $2}' | shuf -n 1000) > ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forCate_vr.markerid.list
 
 
     ## extract markers from the large plink file
@@ -45,6 +46,7 @@ parent: Set-based test
         --sampleIDColinphenoFile=IID \
         --traitType=binary        \
         --isCateVarianceRatio=TRUE	\
+        --useSparseGRMforVarRatio=TRUE	\
         --outputPrefix=./output/example_binary_sparseGRM	\
         --IsOverwriteVarianceRatioFile=TRUE	
 
@@ -141,7 +143,7 @@ SAIGE takes the PLINK binary file for the genotypes and assumes the file prefix 
 2. variance ratio file (**if categorical variance ratios are estiamted in Step 1, this will be input for Step 2**)
 
     ```
-    less -S ./output/example_binary_cate.varianceRatio.txt
+    less -S ./output/example_binary_fullGRM.varianceRatio.txt
     ```
 
 
