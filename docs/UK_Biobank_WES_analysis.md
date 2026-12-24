@@ -80,6 +80,8 @@ Rscript createSparseGRM.R       \
 ## Step 1: fitting the null linear/logistic mixed model using the sparse GRM and estimating variance ratios
 
 
+__*NOTE:*__ The workflow files (wdl) on this page were written for earlier versions of SAIGE. To use them with version 1.5.6, add `--useSparseGRMforVarRatio=TRUE` to the Step 1 command in `saige_null_sGRM_vr_withinfo.wdl`. Without it, the variance ratio file has no ratio for the sparse GRM, and Step 2 stops. `isFast` (--is_fastTest) in the Step 2 workflow is not used for set-based tests from version 1.5.6
+
 ### Create the workflow using the wdl file
 
 * Download
@@ -234,7 +236,7 @@ java -jar dxCompiler-2.10.1.jar compile saigegene_step2.wdl -project ${project i
 * model file output by Step 1: `${outputPrefix}.rda`
 * variance ratio file output by Step 1: `${outputPrefix}.varianceRatio.txt`
 * Genotype files containing the WES data on DNAnexus in the plink format (`.bed`/`.bim`/`.fam`)
-* Group file containing marker lists and annotations for genes. See [here]() for the format
+* Group file containing marker lists and annotations for genes. See [here](https://saigegit.github.io/SAIGE-doc/docs/set_step2.html#notes-on-the-group-file) for the format
     * You may download pre-prepared group files by chromosome from [here](https://drive.google.com/file/d/1WvmVXV1NWhS3AbiwEX38yf_9MY9L047h/view?usp=sharing). This file contains loss of function (LoF), missense, and synonymous markers.
     * You may prepare the group files with more other annotations from the [ANNOVAR](https://annovar.openbioinformatics.org/en/latest/) annotated files from [here](https://drive.google.com/file/d/19RSoVc72k_baDzfZF2Db8LOLiZ3mNiYn/view?usp=sharing) by modifying [this script](https://github.com/saigegit/UKBB-WES/blob/main/make-group-file_use_annovar_output.R)
 

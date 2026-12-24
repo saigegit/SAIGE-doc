@@ -101,8 +101,7 @@ a. (fast) Use sparse GRM to fit the null model, estimate the variance ratios, an
         --is_single_in_groupTest=TRUE \
         --is_Firth_beta=TRUE    \
         --pCutoffforFirth=0.05 \
-        --LOCO=FALSE \
-        --is_fastTest=TRUE
+        --LOCO=FALSE
 
     ```
 
@@ -163,6 +162,5 @@ b. (slower than a) Use full GRM to fit the null model, estimate the variance rat
         --annotation_in_groupTest="lof,missense:lof,missense:lof:synonymous"        \
         --maxMAF_in_groupTest=0.0001,0.001,0.01 \
         --is_output_markerList_in_groupTest=TRUE \
-        --is_single_in_groupTest=TRUE \
-        --is_fastTest=TRUE
-
+        --is_single_in_groupTest=TRUE
+    ```

@@ -21,7 +21,6 @@ parent: Set-based test
     * Three annotation maskes are applied: lof only, missense+lof, and missense+lof+synonymous (--annotation_in_groupTest)
     * Three max MAF cutoffs are applied: 0.0001,0.001,0.01
     * p-values for the 3x3 tests for each set are combined based on Cauchy combination 
-* Perform fast tests in which the null variance ratios are used for all groups. When p-value < 0.05, the sparse variance ratios are used (--is_fastTest=TRUE)
 
     ```
     #(Optional) get ids for 1000 random markers for each MAC category
@@ -71,8 +70,7 @@ parent: Set-based test
         --sparseGRMSampleIDFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx.sampleIDs.txt     \
         --groupFile=./input/group_new_chrposa1a2.txt    \
         --annotation_in_groupTest=lof,missense:lof,missense:lof:synonymous        \
-        --maxMAF_in_groupTest=0.0001,0.001,0.01 \
-        --is_fastTest=TRUE
+        --maxMAF_in_groupTest=0.0001,0.001,0.01
     ```
 
 
@@ -89,7 +87,7 @@ parent: Set-based test
     ** Different from Step 1 in SAIGE for single-variant tests in SAIGE, in which only a single variance ratio is estiamted
 * The same sparse GRM files needs to be used in Step 1 and Step 2 (for variance ratio approach) 
 * Output the marker lists for tests --is_output_markerList_in_groupTest=TRUE
-* Perform the fast tests (--is_fastTest=TRUE) with leave-one-chromosome-out option (--LOCO=TRUE)
+* Use the leave-one-chromosome-out option (--LOCO=TRUE)
 
     ```
     Rscript step1_fitNULLGLMM.R     \
@@ -127,8 +125,7 @@ parent: Set-based test
         --groupFile=./input/group_new_chrposa1a2.txt    \
         --annotation_in_groupTest=lof,missense:lof,missense:lof:synonymous        \
         --maxMAF_in_groupTest=0.0001,0.001,0.01	\
-	--is_output_markerList_in_groupTest=TRUE \
-        --is_fastTest=TRUE
+	--is_output_markerList_in_groupTest=TRUE
 
     ```
 
