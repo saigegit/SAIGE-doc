@@ -8,7 +8,7 @@ parent: Set-based test
 
 
 ### Example 1
-* Fitting the null model using a sparse GRM (--useSparseGRMtoFitNULL=TRUE) and estimating categorical variance ratios (--isCateVarianceRatio=TRUE)
+* Fitting the null model using a sparse GRM (--useSparseGRMtoFitNULL=TRUE) and estimating categorical variance ratios (--isCateVarianceRatio=TRUE), also for the sparse GRM (--useSparseGRMforVarRatio=TRUE)
 * Multiple variance ratios need to be estimated based on different minor allele count categories with *--isCateVarianceRatio=TRUE*
     ** Different from Step 1 in SAIGE for single-variant tests in SAIGE, in which only a single variance ratio is estiamted
     ** By default, two variance ratios are estiamted for 10 <= MAC < 20 and MAC >= 20.
@@ -21,16 +21,15 @@ parent: Set-based test
     * Three annotation maskes are applied: lof only, missense+lof, and missense+lof+synonymous (--annotation_in_groupTest)
     * Three max MAF cutoffs are applied: 0.0001,0.001,0.01
     * p-values for the 3x3 tests for each set are combined based on Cauchy combination 
-* Perform fast tests in which the null variance ratios are used for all groups. When p-value < 0.05, the sparse variance ratios are used (--is_fastTest=TRUE)
 
     ```
     #(Optional) get ids for 1000 random markers for each MAC category
     ## calcuate allele counts for each marker in the large plink file
-    plink2 --bfile ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr --freq count --out ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr
+    plink2 --bfile ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr --freq counts --out ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr
 
     ## randomly extract IDs for markers falling in the two MAC categories
-    cat <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '((2*$6-$5) < 20 && (2*$6-$5) >= 10) || ($5 < 20 && $5 >= 10) {print $2}' | shuf -n 1000) \
-    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk ' $5 >= 20 && (2*$6-$5)>= 20 {print $2}' | shuf -n 1000) > ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forCate_vr.markerid.list
+    cat <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '(($6-$5) < 20 && ($6-$5) >= 10) || ($5 < 20 && $5 >= 10) {print $2}' | shuf -n 1000) \
+    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk ' $5 >= 20 && ($6-$5)>= 20 {print $2}' | shuf -n 1000) > ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forCate_vr.markerid.list
 
 
     ## extract markers from the large plink file
@@ -45,6 +44,7 @@ parent: Set-based test
         --plinkFile=./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forCate_vr \
         --phenoFile=./input/pheno_1000samples.txt_withdosages_withBothTraitTypes.txt \
         --isCateVarianceRatio=TRUE \
+        --useSparseGRMforVarRatio=TRUE \
         --phenoCol=y_binary \
         --covarColList=x1,x2 \
         --qCovarColList=x2  \
@@ -70,8 +70,7 @@ parent: Set-based test
         --sparseGRMSampleIDFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx.sampleIDs.txt     \
         --groupFile=./input/group_new_chrposa1a2.txt    \
         --annotation_in_groupTest=lof,missense:lof,missense:lof:synonymous        \
-        --maxMAF_in_groupTest=0.0001,0.001,0.01 \
-        --is_fastTest=TRUE
+        --maxMAF_in_groupTest=0.0001,0.001,0.01
     ```
 
 
@@ -88,7 +87,7 @@ parent: Set-based test
     ** Different from Step 1 in SAIGE for single-variant tests in SAIGE, in which only a single variance ratio is estiamted
 * The same sparse GRM files needs to be used in Step 1 and Step 2 (for variance ratio approach) 
 * Output the marker lists for tests --is_output_markerList_in_groupTest=TRUE
-* Perform the fast tests (--is_fastTest=TRUE) with leave-one-chromosome-out option (--LOCO=TRUE)
+* Use the leave-one-chromosome-out option (--LOCO=TRUE)
 
     ```
     Rscript step1_fitNULLGLMM.R     \
@@ -126,8 +125,7 @@ parent: Set-based test
         --groupFile=./input/group_new_chrposa1a2.txt    \
         --annotation_in_groupTest=lof,missense:lof,missense:lof:synonymous        \
         --maxMAF_in_groupTest=0.0001,0.001,0.01	\
-	--is_output_markerList_in_groupTest=TRUE \
-        --is_fastTest=TRUE
+	--is_output_markerList_in_groupTest=TRUE
 
     ```
 

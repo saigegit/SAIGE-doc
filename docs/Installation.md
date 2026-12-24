@@ -10,7 +10,7 @@ has_toc: false
 How to install and run SAIGE and SAIGE-GENE
 
 
-## Install SAIGE/SAIGE-GENE (current version 1.5.0 (updated on July 21 2025))
+## Install SAIGE/SAIGE-GENE (current version 1.5.6 (updated on December 24 2026))
 
 ### Please [use pixi to install the package](https://saigegit.github.io/SAIGE-doc/docs/Installation_pixi.html)
 
@@ -26,6 +26,28 @@ How to install and run SAIGE and SAIGE-GENE
 -  [cget](https://cget.readthedocs.io/en/latest/src/intro.html#installing-cget), [savvy](https://github.com/statgen/savvy)
 
 ### Logs:
+
+For versions 1.5.3 and later, the details and the list of results that should be run again are in the [NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md).
+
+## v1.5.6 (Updated on December 24, 2026)
+
+Corrects several errors, mostly in set-based tests and conditional tests. Some of them gave wrong or missing results without a message. Please check the [NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md). For conditional set-based tests of binary traits, see [how to check your finished results](https://saigegit.github.io/SAIGE-doc/docs/set_step2.html#check-conditional)
+
+## v1.5.5 (Updated on December 22, 2026)
+
+Corrects conditional p-values for binary and survival traits ([release notes](https://github.com/saigegit/SAIGE/releases/tag/v1.5.5))
+
+## v1.5.4 (Updated on December 10, 2026)
+
+Corrects conditional set-based tests for binary traits (another error in these tests is corrected in 1.5.6). Changes the default of --is_noadjCov back to TRUE ([release notes](https://github.com/saigegit/SAIGE/releases/tag/v1.5.4))
+
+## v1.5.3 (Updated on November 17, 2026)
+
+Corrects three errors in Step 1 and Step 2 ([release notes](https://github.com/saigegit/SAIGE/releases/tag/v1.5.3))
+
+## v1.5.2 (Updated on June 25, 2026)
+
+Adds filters for VCF input (--vcfFilters) and support for osx-arm64. Corrects several errors in RareEffect ([source code](https://github.com/saigegit/SAIGE/tree/v1.5.2))
 
 ## v1.5.0 (Updated on July 21, 2025) 
 

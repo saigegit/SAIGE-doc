@@ -48,8 +48,9 @@ parent: Single-variant test
 * Binary trait (--traitType=binary)
 * Fitting the null model using a sparse GRM  (--useSparseGRMtoFitNULL=TRUE, --sparseGRMFile, --sparseGRMSampleIDFile)
 * Estimate the variance ratio in Step 1 with markers with MAC >= 20 randomly selected from --plinkFile. Only a small subset of randomly selected markers are needed in the plink file. e.g. **--plinkFile=./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr_random1000**. This file contains 1000 markers from the large plink file containing 100,000s markers for full GRM. This can reduce the memory usage for reading in plink file.
+* --useSparseGRMforVarRatio=TRUE in Step 1 is needed if --sparseGRMFile will be used in Step 2 (the last command of this example)
 * Only one CPU is used when a sparse GRM is used for fitting the null model and LOCO won't be applied
-* When the sparse GRM was used for fitting the null model, set --LOCO=FASLE in Step 2
+* When the sparse GRM was used for fitting the null model, set --LOCO=FALSE in Step 2
 * Use PLINK input for the genotypes/dosages in Step 2
 * The effect sizes of markers with p-value <= pCutoffforFirth will be estimated through the Firth's Bias-Reduced Logistic Regression --is_Firth_beta=TRUE and --pCutoffforFirth=0.01 (NOTE this option is under evaluation) 
 
@@ -66,6 +67,7 @@ parent: Single-variant test
         --sampleIDColinphenoFile=IID \
         --traitType=binary        \
         --outputPrefix=./output/example_binary_sparseGRM \
+	--useSparseGRMforVarRatio=TRUE \
 	--IsOverwriteVarianceRatioFile=TRUE
 
     Rscript step2_SPAtests.R        \
@@ -252,30 +254,27 @@ Rscript step2_SPAtests.R        \
 ** This file may only contain a subset of random markers for estimating variance ratios from the large plink file that contains markers for the full GRM. This can reduce the memory usage for reading in plink file (--plinkFile=./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forCate_vr)
 * Only one CPU is used when a sparse GRM is used for fitting the null model and LOCO won't be applied
 
-
-#(Optional) get ids for 200 random markers for each MAC category.
+```
+    #(Optional) get ids for 200 random markers for each MAC category.
     ## calcuate allele counts for each marker in the large plink file
     plink2 --bfile ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr --freq counts --out ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr
 
     ## randomly extract IDs for markers falling in the two MAC categories
-    cat <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '((2*$6-$5) < 1.5 && (2*$6-$5) >= 0.5) || ($5 < 1.5 && $5 >= 0.5) {print $2}' | shuf -n 200) \
-    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '((2*$6-$5) < 2.5 && (2*$6-$5) >= 1.5) || ($5 < 2.5 && $5 >= 1.5) {print $2}' | shuf -n 200) \
-    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '((2*$6-$5) < 3.5 && (2*$6-$5) >= 2.5) || ($5 < 3.5 && $5 >= 2.5) {print $2}' | shuf -n 200) \
-    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '((2*$6-$5) < 4.5 && (2*$6-$5) >= 3.5) || ($5 < 4.5 && $5 >= 3.5) {print $2}' | shuf -n 200) \
-    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '((2*$6-$5) < 5.5 && (2*$6-$5) >= 4.5) || ($5 < 5.5 && $5 >= 4.5) {print $2}' | shuf -n 200) \
-    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '((2*$6-$5) < 10.5 && (2*$6-$5) >= 5.5) || ($5 < 10.5 && $5 >= 5.5) {print $2}' | shuf -n 200) \
-    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '((2*$6-$5) < 20.5 && (2*$6-$5) >= 10.5) || ($5 < 20.5 && $5 >= 10.5) {print $2}' | shuf -n 200) \
-    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk ' $5 >= 20 && (2*$6-$5)>= 20.5 {print $2}' | shuf -n 200) > ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forMoreCate_vr.markerid.list
+    cat <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '(($6-$5) < 1.5 && ($6-$5) >= 0.5) || ($5 < 1.5 && $5 >= 0.5) {print $2}' | shuf -n 200) \
+    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '(($6-$5) < 2.5 && ($6-$5) >= 1.5) || ($5 < 2.5 && $5 >= 1.5) {print $2}' | shuf -n 200) \
+    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '(($6-$5) < 3.5 && ($6-$5) >= 2.5) || ($5 < 3.5 && $5 >= 2.5) {print $2}' | shuf -n 200) \
+    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '(($6-$5) < 4.5 && ($6-$5) >= 3.5) || ($5 < 4.5 && $5 >= 3.5) {print $2}' | shuf -n 200) \
+    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '(($6-$5) < 5.5 && ($6-$5) >= 4.5) || ($5 < 5.5 && $5 >= 4.5) {print $2}' | shuf -n 200) \
+    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '(($6-$5) < 10.5 && ($6-$5) >= 5.5) || ($5 < 10.5 && $5 >= 5.5) {print $2}' | shuf -n 200) \
+    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk '(($6-$5) < 20.5 && ($6-$5) >= 10.5) || ($5 < 20.5 && $5 >= 10.5) {print $2}' | shuf -n 200) \
+    <(tail -n +2 ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.acount | awk ' $5 >= 20.5 && ($6-$5)>= 20.5 {print $2}' | shuf -n 200) > ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forMoreCate_vr.markerid.list
 
 
     ## extract markers from the large plink file
     plink2 --bfile ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr --extract ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forMoreCate_vr.markerid.list --make-bed --out ./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forMoreCate_vr
+```
 
-
-
-
-
-* When the sparse GRM was used for fitting the null model, set --LOCO=FASLE in Step 2
+* When the sparse GRM was used for fitting the null model, set --LOCO=FALSE in Step 2
 * Use PLINK input for the genotypes/dosages in Step 2
 * The effect sizes of markers with p-value <= pCutoffforFirth will be estimated through the Firth's Bias-Reduced Logistic Regression --is_Firth_beta=TRUE and --pCutoffforFirth=0.01 (NOTE this option is under evaluation)
 

@@ -11,8 +11,9 @@ parent: Set-based test
 
 * The commands are the same as the step 2 for single-variant assoc tests, except that 
     * A group file is specified (--groupFile), which contains the genetic marker IDs, annotations and weights (if any) for each set to be tested
+* Set-based tests are supported for binary and quantitative traits, not for survival (time-to-event) traits
 * Allow for multiple maskes for each set (gene or region)
-    * Use --annotation_in_groupTest to list different annotations, seperated by comma. Within each annotation combination, annotations are seperated by ':'
+    * Use --annotation_in_groupTest to list different annotations, seperated by comma. Within each annotation combination, annotations are seperated by ':' or ';' (with ';', put the list in quotes)
         * e.g. "lof,missense:lof,missense:lof:synonymous" is to test lof only, missense+lof, and missense+lof+synonymous
     * Use --maxMAF_in_groupTest for different max MAF cutoffs seperated by comma 
         * e.g. 0.0001,0.001,0.01 (default)
@@ -27,7 +28,9 @@ parent: Set-based test
 * Use --is_output_markerList_in_groupTest=TRUE to output marker list included in each test.
 * By default, the program first check if per-marker-weight is provided in the group file. If not, the program calcuates weights based on MAF from the Beta distribution with paraemters weights.beta. Use --is_no_weight_in_groupTest=TRUE to not use any weights in the tests.
 * The cutoffs for single markers specified using --minMAF, --minMAC, and --minInfo are also applied in the region/set-based tests
-* Same as the single-variant association tests, conditional analysis based summary stats can be performed (**--condition**)
+* Same as the single-variant association tests, conditional analysis based summary stats can be performed (**--condition**). See example 5
+* If --sparseGRMFile is given, --varianceRatioFile is required. From version 1.5.6, Step 2 stops without it (see example 2)
+* --is_fastTest is only for single-variant tests. From version 1.5.6, it is not used for set-based tests
 
 
 __*WARNING*__
@@ -37,14 +40,14 @@ __*WARNING*__
   3. If no variance ratios were estimated and a spare GRM was used for fitting the null model, do not specify --sparseGRMFile and --sparseGRMSampleIDFile in step 2
 
 - __*For step 1 with version >= 1.0.6*__
-  - if sparse GRM was used in step 1, do specify --sparseGRMFile and --sparseGRMSampleIDFile in step 2
+  - if sparse GRM was used in step 1, do specify --sparseGRMFile, --sparseGRMSampleIDFile and --varianceRatioFile in step 2
 
 
-1. If a  a sparse GRM was used for fitting the null model and variance ratios were estimated with sparse and null GRMs, in Step 2, the sparse GRM (--sparseGRMFile, --sparseGRMSampleIDFile) and variance ratios (--varianceRatioFile) are used as input. Use --is_output_markerList_in_groupTest=TRUE to output the markers used for each test.
+1. If a sparse GRM was used for fitting the null model and variance ratios were estimated with sparse and null GRMs, in Step 2, the sparse GRM (--sparseGRMFile, --sparseGRMSampleIDFile) and variance ratios (--varianceRatioFile) are used as input. Use --is_output_markerList_in_groupTest=TRUE to output the markers used for each test.
     * --LOCO=FALSE
     * WARNING
-        ** If step 1 was generated with version <  1.0.6, DO NOT specify --sparseGRMFile and --sparseGRMFile
-        ** If step 1 was generated with version >= 1.0.6. Use --is_fastTest=TRUE for the fast test and specify --sparseGRMFile and --sparseGRMFile
+        ** If step 1 was generated with version <  1.0.6, DO NOT specify --sparseGRMFile and --sparseGRMSampleIDFile
+        ** If step 1 was generated with version >= 1.0.6, specify --sparseGRMFile and --sparseGRMSampleIDFile
 
 
     ```
@@ -65,15 +68,36 @@ __*WARNING*__
         --annotation_in_groupTest="lof,missense:lof,missense:lof:synonymous"        \
         --maxMAF_in_groupTest=0.0001,0.001,0.01 \
         --is_output_markerList_in_groupTest=TRUE \
-        --LOCO=FALSE \
-        --is_fastTest=TRUE
+        --LOCO=FALSE
     ```
 
 
 
-2. If a sparse GRM was used for fitting the null model and no variance ratios were estimated, in Step 2, use the same sparse GRM (--sparseGRMFile, --sparseGRMSampleIDFile) as input
+2. If a sparse GRM was used for fitting the null model and no variance ratios were estimated, first estimate the variance ratios: run the same Step 1 command again (same --outputPrefix) with a PLINK file and the last five options below. The null model is not fitted again. Then use the variance ratios and the same sparse GRM in Step 2
+    * The same is needed if Step 2 says that the variance ratio file has no ratio for the sparse GRM
+    * If Step 1 stops because the PLINK file has too few variants in a MAC category, add more variants with a low MAC, or use --isCateVarianceRatio=FALSE to estimate one ratio from variants with MAC of 20 or more
+    * In versions up to 1.5.5, Step 2 also ran without --varianceRatioFile, but from version 1.4.8 (builds from June 22, 2025 on) results could be wrong or missing. See item 6 of the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md)
 
     ```
+    #estimate the variance ratios for the null model in ./output/example_binary_sparseGRMforNull_no_vr.rda
+    Rscript step1_fitNULLGLMM.R     \
+        --sparseGRMFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx   \
+        --sparseGRMSampleIDFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx.sampleIDs.txt     \
+        --useSparseGRMtoFitNULL=TRUE    \
+        --plinkFile=./input/nfam_100_nindep_0_step1_includeMoreRareVariants_poly_22chr.forCate_vr \
+        --phenoFile=./input/pheno_1000samples.txt_withdosages_withBothTraitTypes.txt \
+        --phenoCol=y_binary \
+        --covarColList=x1,x2 \
+        --qCovarColList=x2  \
+        --sampleIDColinphenoFile=IID \
+        --traitType=binary        \
+        --outputPrefix=./output/example_binary_sparseGRMforNull_no_vr \
+        --skipModelFitting=TRUE \
+        --skipVarianceRatioEstimation=FALSE \
+        --useSparseGRMforVarRatio=TRUE \
+        --isCateVarianceRatio=TRUE \
+        --IsOverwriteVarianceRatioFile=TRUE
+
     Rscript step2_SPAtests.R        \
         --bgenFile=./input/genotype_100markers.bgen    \
         --bgenFileIndex=./input/genotype_100markers.bgen.bgi \
@@ -83,7 +107,8 @@ __*WARNING*__
         --minMAF=0 \
         --minMAC=0.5 \
         --sampleFile=./input/samplelist.txt \
-        --GMMATmodelFile=./output/example_binary_sparseGRM.rda \
+        --GMMATmodelFile=./output/example_binary_sparseGRMforNull_no_vr.rda \
+        --varianceRatioFile=./output/example_binary_sparseGRMforNull_no_vr.varianceRatio.txt \
         --sparseGRMFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx   \
         --sparseGRMSampleIDFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx.sampleIDs.txt     \
         --groupFile=./input/group_new_chrposa1a2.txt    \
@@ -96,7 +121,6 @@ __*WARNING*__
 
 3. If a full GRM was used in Step 1 for fitting the null model and variance ratios were estimated with full and sparse GRMs, in Step 2, the sparse GRM (--sparseGRMFile, --sparseGRMSampleIDFile) and variance ratios (--varianceRatioFile) are used as input. Use --is_output_markerList_in_groupTest=TRUE to output the markers used for each test. 
     * --LOCO=TRUE
-    * If step 1 was generated with version >= 1.0.6. Use --is_fastTest=TRUE for the fast test
    
     ```
     Rscript step2_SPAtests.R        \
@@ -116,8 +140,7 @@ __*WARNING*__
         --groupFile=./input/group_new_chrposa1a2.txt	\
         --annotation_in_groupTest="lof,missense:lof,missense:lof:synonymous"        \
         --maxMAF_in_groupTest=0.0001,0.001,0.01	\
-        --is_output_markerList_in_groupTest=TRUE \
-	--is_fastTest=TRUE
+        --is_output_markerList_in_groupTest=TRUE
     ```
 
 
@@ -143,16 +166,20 @@ __*WARNING*__
     ```
 
 5. Use --condition= to perform conditioning analysis
-
+    * Please use version 1.5.6 or later. Conditional set-based p-values of earlier versions can be wrong (see items 1 - 4 of the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md)). For binary traits, see [how to check your finished results](#check-conditional)
+    * Weights in the group file are not used for the conditioning variants. From version 1.5.6, you do not need to give weights for them (`--weights_for_condition`)
+    * For VCF, BCF and SAV input, all conditioning variants must be in the genotype file, and they must be listed in the order of the file. Otherwise they are ignored without an error
+    * For PLINK input, use the IDs in the second column of the bim file
+    * BGEN input does not work with --condition: Step 2 stops with an error ([#190](https://github.com/saigegit/SAIGE/issues/190)). Please use PLINK, PGEN or VCF input
 
     ```
     Rscript step2_SPAtests.R        \
-        --bgenFile=./input/genotype_100markers.bgen    \
-        --bgenFileIndex=./input/genotype_100markers.bgen.bgi \
-        --SAIGEOutputFile=./output/genotype_100markers_bgen_groupTest_out_cond.txt \
+        --vcfFile=./input/genotype_100markers.vcf.gz    \
+        --vcfFileIndex=./input/genotype_100markers.vcf.gz.csi     \
+        --vcfField=GT   \
+        --SAIGEOutputFile=./output/genotype_100markers_vcf_groupTest_out_cond.txt \
         --chrom=1 \
         --LOCO=TRUE    \
-        --AlleleOrder=ref-first \
         --minMAF=0 \
         --minMAC=0.5 \
         --sampleFile=./input/samplelist.txt \
@@ -191,14 +218,14 @@ __*WARNING*__
      --annotation_in_groupTest=lof,missense:lof,missense:lof:synonymous        \
      --maxMAF_in_groupTest=0.0001,0.001,0.01    \
      --LOCO=FALSE       \
-     --varianceRatioFile=./output/example_binary_sparseGRM.varianceRatio.txt    \
-     --is_fastTest=TRUE
+     --varianceRatioFile=./output/example_binary_sparseGRM.varianceRatio.txt
 
      ```
 
 
 7. Use PLINK file as input for genotypes/dosages (--bedFile=, --bimFile=, --famFile=, --AlleleOrder=)
-    * --AlleleOrder can be alt-first or ref-first. It has to be correctly specified, otherwise, the variants in the PLINK file will not be matched with the markers in the groupFile
+    * --AlleleOrder can be alt-first or ref-first. It has to be correctly specified
+    * The marker IDs in the group file must be the IDs in the second column of the bim file, e.g. ./input/group_new_snpid.txt. Otherwise the variants are not found, and the output is empty
 
 
     ```
@@ -214,10 +241,10 @@ __*WARNING*__
         --minMAC=0.5 \
         --sampleFile=./input/samplelist.txt \
         --GMMATmodelFile=./output/example_binary_fullGRM.rda \
-        --varianceRatioFile=./output/example_binary_cate.varianceRatio.txt      \
+        --varianceRatioFile=./output/example_binary_fullGRM.varianceRatio.txt      \
         --sparseGRMFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx   \
         --sparseGRMSampleIDFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx.sampleIDs.txt     \
-        --groupFile=./input/group_new_chrposa1a2.txt    \
+        --groupFile=./input/group_new_snpid.txt    \
         --annotation_in_groupTest=lof,missense:lof,missense:lof:synonymous        \
         --maxMAF_in_groupTest=0.0001,0.001,0.01
     ```
@@ -245,7 +272,7 @@ __*WARNING*__
         --minMAC=0.5 \
         --sampleFile=./input/samplelist.txt \
         --GMMATmodelFile=./output/example_binary_fullGRM.rda \
-        --varianceRatioFile=./output/example_binary_cate.varianceRatio.txt      \
+        --varianceRatioFile=./output/example_binary_fullGRM.varianceRatio.txt      \
         --sparseGRMFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx   \
         --sparseGRMSampleIDFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx.sampleIDs.txt     \
         --groupFile=./input/group_new_chrposa1a2.txt    \
@@ -264,7 +291,7 @@ __*WARNING*__
         --minMAC=0.5 \
         --sampleFile=./input/samplelist.txt \
         --GMMATmodelFile=./output/example_binary_fullGRM.rda \
-        --varianceRatioFile=./output/example_binary_cate.varianceRatio.txt      \
+        --varianceRatioFile=./output/example_binary_fullGRM.varianceRatio.txt      \
         --sparseGRMFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx   \
         --sparseGRMSampleIDFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx.sampleIDs.txt     \
         --groupFile=./input/group_new_chrposa1a2_withchr.txt    \
@@ -282,7 +309,7 @@ __*WARNING*__
         --minMAC=0.5 \
         --sampleFile=./input/samplelist.txt \
         --GMMATmodelFile=./output/example_binary_fullGRM.rda \
-        --varianceRatioFile=./output/example_binary_cate.varianceRatio.txt      \
+        --varianceRatioFile=./output/example_binary_fullGRM.varianceRatio.txt      \
         --sparseGRMFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx   \
         --sparseGRMSampleIDFile=output/sparseGRM_relatednessCutoff_0.125_1000_randomMarkersUsed.sparseGRM.mtx.sampleIDs.txt     \
         --groupFile=./input/group_new_chrposa1a2_withchr.txt    \
@@ -291,6 +318,51 @@ __*WARNING*__
         --chrom=chr1
 
     ```
+
+### Conditional set-based tests: how to check your finished results {#check-conditional}
+
+**Your conditional SKAT-O results can be wrong if all of these are true:**
+
+* step 2 was run with `--groupFile` and `--condition`, with a version before 1.5.6
+* the trait is binary
+* `--r.corr=0` was used (the default)
+* `--weights_for_condition=1` (`1,1,...` for several conditioning variants) was not used
+
+The columns concerned are `Pvalue_cond`, `Pvalue_Burden_cond`, `Pvalue_SKAT_cond`, `BETA_Burden_cond` and `SE_Burden_cond`. This error does not affect unconditional results, quantitative traits or Burden-only runs (`--r.corr=1`). Other corrections can concern them, also for quantitative traits, for example if the group file has weights: see the table in the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md).
+
+**When is the effect large?** When the conditioning variant is in LD with variants in the gene and is strongly associated with the trait. The p-value is often much too small, but it can also be too large. Without LD, the change is usually small.
+
+#### 1. Please check your conditional single-variant p-values
+
+The same run also wrote conditional single-variant results, in the file that ends with `.singleAssoc.txt`. They do not have this error. For each gene that you report, compare `Pvalue_cond` with the conditional p-values of the variants in the mask, including the row of the collapsed ultra-rare variants (`CHR` is `UR`).
+
+* With 1.5.5, use `p.value_c`. With earlier versions, use `p.value.NA_c`, because `p.value_c` had a separate error for binary traits.
+* If `Pvalue_cond` is very small, but no variant has a small conditional p-value, the set-based result is suspicious. Several weak variants can also give a real signal together, so this is not proof.
+* If they seem to agree, the set-based result can still be wrong.
+
+#### 2. Re-run the conditional step 2 with 1.5.6
+
+Please do this for every conditional set-based result that you report. Step 1 does not need to be repeated for this error.
+
+Some limits remain in 1.5.6 for binary traits: conditional p-values of masks without ultra-rare variants (`Number_ultra_rare` is 0) can still be wrong, and with few cases and a strong conditioning variant they can still be too small. See the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md).
+
+#### Optional: an approximate Burden p-value from the single-variant file
+
+Compare the result of this code with `Pvalue_Burden_cond`:
+
+```r
+# x: rows of .singleAssoc.txt for one mask: the variants with MAC > 10 and the UR row of this mask
+maf <- pmin(x$AF_Allele2, 1 - x$AF_Allele2)
+w   <- dbeta(maf, 1, 25)
+s   <- ifelse(x$AF_Allele2 > 0.5, -1, 1)   # score of the minor allele
+z   <- sum(w * s * x$Tstat_c) / sqrt(sum(w^2 * x$var_c))
+2 * pnorm(-abs(z))
+```
+
+If the two p-values clearly differ, the result is probably affected. Leave out the single rows of variants with MAC <= 10: they are already in the `UR` row. The code is for the default weights, without weights in the group file. It ignores LD between the variants of the gene, so use it to find problems, not as a result to report.
+
+For an important finding, also add the conditioning variant as a covariate in step 1 and repeat the unconditional set-based test.
+
 
 ## Input files
 
@@ -321,12 +393,22 @@ __*WARNING*__
 
 
 
+### Notes on the group file
+
+* Marker IDs are chr:pos:ref:alt for VCF, BCF, SAV, BGEN and PGEN input. For PLINK input, they are the IDs in the second column of the bim file
+* **Only list variants that are in the genotype file.** This matters most for VCF, BCF and SAV input with versions up to 1.5.5: if a listed variant was not in the genotype file, later variants of the set were tested with the wrong annotations and weights, without an error. See item 1 of the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md) to check finished runs. Version 1.5.6 leaves such variants out and gives their number in the log
+* The genotype file should have one ALT allele per line. Please split lines with several ALT alleles first, for example with *bcftools norm -m -*
+* The genotype file should have one line per variant (same chromosome, position, REF and ALT)
+* **Weights:** please use version 1.5.6 or later. Earlier versions could give wrong results with small weights (0.2 or less), very large weights, or if all weights of a set are 0. See item 4 of the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md)
+* From version 1.5.6, a mask in which all variants have weight 0 is not tested. To leave a variant out of a test, remove it from the group file instead of giving it weight 0
+
+
 ## Output files
 
 * A file with region- or gene-based association test results
 
     ```
-    head -n 1  ./output/genotype_100markers_bgen_groupTest_out_cond.txt
+    head -n 1  ./output/genotype_100markers_vcf_groupTest_out_cond.txt
     ```
 
 <img src="{{site.baseurl | prepend: site.url}}/assets/img/SAIGE-GENE-step2-output-header.png" width="700">
@@ -362,7 +444,7 @@ Number_ultra_rare: number of markers that are ultra-rare with MAC <= MACCutoff_t
     ** If the SKAT-O tests are performed (--r.corr=0), single-variant assoc test results are automatically output.  
 
     ```
-    less -S ./output/genotype_100markers_bgen_groupTest_out_cond.txt.singleAssoc.txt
+    less -S ./output/genotype_100markers_vcf_groupTest_out_cond.txt.singleAssoc.txt
     ```
 
 * A file with marker lists for region/set-based tests (--is_output_markerList_in_groupTest=TRUE)
