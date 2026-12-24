@@ -325,7 +325,7 @@ __*WARNING*__
 * step 2 was run with `--groupFile` and `--condition`, with a version before 1.5.6
 * the trait is binary
 * `--r.corr=0` was used (the default)
-* `--weights_for_condition=1` was not used
+* `--weights_for_condition=1` (`1,1,...` for several conditioning variants) was not used
 
 The columns concerned are `Pvalue_cond`, `Pvalue_Burden_cond`, `Pvalue_SKAT_cond`, `BETA_Burden_cond` and `SE_Burden_cond`. This error does not affect unconditional results, quantitative traits or Burden-only runs (`--r.corr=1`). Other corrections can concern them, also for quantitative traits, for example if the group file has weights: see the table in the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md).
 
@@ -343,6 +343,8 @@ The same run also wrote conditional single-variant results, in the file that end
 
 Please do this for every conditional set-based result that you report. Step 1 does not need to be repeated for this error.
 
+Some limits remain in 1.5.6 for binary traits: conditional p-values of masks without ultra-rare variants (`Number_ultra_rare` is 0) can still be wrong, and with few cases and a strong conditioning variant they can still be too small. See the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md).
+
 #### Optional: an approximate Burden p-value from the single-variant file
 
 Compare the result of this code with `Pvalue_Burden_cond`:
@@ -351,7 +353,8 @@ Compare the result of this code with `Pvalue_Burden_cond`:
 # x: rows of .singleAssoc.txt for one mask: the variants with MAC > 10 and the UR row of this mask
 maf <- pmin(x$AF_Allele2, 1 - x$AF_Allele2)
 w   <- dbeta(maf, 1, 25)
-z   <- sum(w * x$Tstat_c) / sqrt(sum(w^2 * x$var_c))
+s   <- ifelse(x$AF_Allele2 > 0.5, -1, 1)   # score of the minor allele
+z   <- sum(w * s * x$Tstat_c) / sqrt(sum(w^2 * x$var_c))
 2 * pnorm(-abs(z))
 ```
 
