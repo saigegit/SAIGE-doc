@@ -167,6 +167,7 @@ __*WARNING*__
 
 5. Use --condition= to perform conditioning analysis
     * Please use version 1.5.6 or later. Conditional set-based p-values of earlier versions can be wrong (see items 1 - 4 of the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md)). For binary traits, see [how to check your finished results](#check-conditional)
+    * Weights in the group file are not used for the conditioning variants. From version 1.5.6, you do not need to give weights for them (`--weights_for_condition`)
     * For VCF, BCF and SAV input, all conditioning variants must be in the genotype file, and they must be listed in the order of the file. Otherwise they are ignored without an error
     * For PLINK input, use the IDs in the second column of the bim file
     * BGEN input does not work with --condition: Step 2 stops with an error ([#190](https://github.com/saigegit/SAIGE/issues/190)). Please use PLINK, PGEN or VCF input
