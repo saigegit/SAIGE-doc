@@ -166,7 +166,7 @@ __*WARNING*__
     ```
 
 5. Use --condition= to perform conditioning analysis
-    * Please use version 1.5.6 or later. Conditional set-based p-values of earlier versions can be wrong (see items 1 - 4 of the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md))
+    * Please use version 1.5.6 or later. Conditional set-based p-values of earlier versions can be wrong (see items 1 - 4 of the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md)). For binary traits, see [how to check your finished results](#check-conditional)
     * For VCF, BCF and SAV input, all conditioning variants must be in the genotype file, and they must be listed in the order of the file. Otherwise they are ignored without an error
     * For PLINK input, use the IDs in the second column of the bim file
     * BGEN input does not work with --condition: Step 2 stops with an error ([#190](https://github.com/saigegit/SAIGE/issues/190)). Please use PLINK, PGEN or VCF input
@@ -317,6 +317,48 @@ __*WARNING*__
         --chrom=chr1
 
     ```
+
+### Conditional set-based tests: how to check your finished results {#check-conditional}
+
+**Your conditional SKAT-O results can be wrong if all of these are true:**
+
+* step 2 was run with `--groupFile` and `--condition`, with a version before 1.5.6
+* the trait is binary
+* `--r.corr=0` was used (the default)
+* `--weights_for_condition=1` was not used
+
+The columns concerned are `Pvalue_cond`, `Pvalue_Burden_cond`, `Pvalue_SKAT_cond`, `BETA_Burden_cond` and `SE_Burden_cond`. This error does not affect unconditional results, quantitative traits or Burden-only runs (`--r.corr=1`). Other corrections can concern them, also for quantitative traits, for example if the group file has weights: see the table in the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md).
+
+**When is the effect large?** When the conditioning variant is in LD with variants in the gene and is strongly associated with the trait. The p-value is often much too small, but it can also be too large. Without LD, the change is usually small.
+
+#### 1. Please check your conditional single-variant p-values
+
+The same run also wrote conditional single-variant results, in the file that ends with `.singleAssoc.txt`. They do not have this error. For each gene that you report, compare `Pvalue_cond` with the conditional p-values of the variants in the mask, including the row of the collapsed ultra-rare variants (`CHR` is `UR`).
+
+* With 1.5.5, use `p.value_c`. With earlier versions, use `p.value.NA_c`, because `p.value_c` had a separate error for binary traits.
+* If `Pvalue_cond` is very small, but no variant has a small conditional p-value, the set-based result is suspicious. Several weak variants can also give a real signal together, so this is not proof.
+* If they seem to agree, the set-based result can still be wrong.
+
+#### 2. Re-run the conditional step 2 with 1.5.6
+
+Please do this for every conditional set-based result that you report. Step 1 does not need to be repeated for this error.
+
+#### Optional: an approximate Burden p-value from the single-variant file
+
+Compare the result of this code with `Pvalue_Burden_cond`:
+
+```r
+# x: rows of .singleAssoc.txt for one mask: the variants with MAC > 10 and the UR row of this mask
+maf <- pmin(x$AF_Allele2, 1 - x$AF_Allele2)
+w   <- dbeta(maf, 1, 25)
+z   <- sum(w * x$Tstat_c) / sqrt(sum(w^2 * x$var_c))
+2 * pnorm(-abs(z))
+```
+
+If the two p-values clearly differ, the result is probably affected. Leave out the single rows of variants with MAC <= 10: they are already in the `UR` row. The code is for the default weights, without weights in the group file. It ignores LD between the variants of the gene, so use it to find problems, not as a result to report.
+
+For an important finding, also add the conditioning variant as a covariate in step 1 and repeat the unconditional set-based test.
+
 
 ## Input files
 

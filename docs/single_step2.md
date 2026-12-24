@@ -181,7 +181,7 @@ Rscript step2_SPAtests.R        \
 * For VCF, BCF and SAV input, all conditioning markers must be in the file. Markers that are not in the file, or not in its order, are ignored without an error
 * For PLINK input, use the IDs in the second column of the bim file
 * BGEN input does not work with --condition: Step 2 stops with an error ([#190](https://github.com/saigegit/SAIGE/issues/190)). Please use PLINK, PGEN or VCF input
-* Please use version 1.5.6 or later. Conditional p-values of earlier versions can be wrong. See the [NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md)
+* Please use version 1.5.6 or later. For binary and survival traits, p.value_c of versions before 1.5.5 can be wrong; p.value.NA_c does not have this error. See the [NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md). For conditional set-based tests, see [how to check your finished results](https://saigegit.github.io/SAIGE-doc/docs/set_step2.html#check-conditional)
 
 ```
 Rscript step2_SPAtests.R        \
