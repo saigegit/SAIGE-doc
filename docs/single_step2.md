@@ -13,8 +13,10 @@ parent: Single-variant test
 * Conditional analysis based summary stats can be performed (--condition) can be performed in Step 2 
 * To query and test a subset of markers 
 * * both variant IDs (chr:pos:ref:alt) and range of chromosome positions (chr start end) (--idstoIncludeFile=./input/includeID.list_1, --rangestoIncludeFile=./input/includerange.txt)
+* * for PLINK input (--bedFile), the variant IDs are the IDs in the second column of the bim file
 * * for VCF and SAV input, when query with chromosome range,  only one range of chromosome positions can be specified (--rangestoIncludeFile=./input/includerange_oneline.txt)
 * * known issues with marker lists and --chrom (VCF/BCF/SAV input, and BGEN input in versions 1.4.2 - 1.5.5): see [Using a marker list](#marker-list)
+* * --nThreads > 1 is only for single-variant tests with --idstoIncludeFile. See [Using several threads](#nthreads)
 * --markers_per_chunk can be used to specify the number of markers to test and output as one chunk. default=10000. Note that a small number may slow down the job. It is required that this number is >= 1000.  
 * If LOCO=TRUE (by default), --chrom MUST be specified, so genotype/dosage file should only contain one chromosome 
 * For VCF/BCF/SAV input, --vcfField=DS to test dosages and  --vcfField=GT to test genotypes. Use --vcfFile to specify VCF, BCF or SAV files. For VCF and BCF input, a .csi index file is required in the same directory. For SAV input, a .s1r index file created with savvy is required in the same directory. Index files need to have the same name as the VCF, BCF, or SAV files with suffix: csi or s1r. Note: --vcfFileIndex is used to specify the index file. This option will be removed in the next version (v1.1.4). 
@@ -45,13 +47,21 @@ When *--idstoIncludeFile* is used together with *--chrom* (required if LOCO=TRUE
 
 **What to do:**
 
-* VCF, BCF and SAV input, all versions: use one marker list per chromosome, containing only variants on the chromosome given by --chrom.
-* BGEN input, version 1.5.6 or later: no action is needed. The list can contain variants on several chromosomes (only those on --chrom are tested) and more than --markers_per_chunk variants.
+* VCF, BCF and SAV input, all versions: use one marker list per chromosome, containing only variants on the chromosome given by --chrom. **Sort the list by position, as in the genotype file.** Otherwise variants can be left out without a message.
+* BGEN input, version 1.5.6 or later: no action is needed. The list can contain variants on several chromosomes (only those on --chrom are tested) and more than --markers_per_chunk variants. --chrom must match the chromosome name in the BGEN file exactly ("1", "01" and "chr1" are different), otherwise Step 2 stops.
 * BGEN input, versions 1.4.2 - 1.5.5: update to 1.5.6. Otherwise, use one marker list per chromosome, and keep each list to at most --markers_per_chunk variants. For a longer list, increase --markers_per_chunk to at least the number of variants in the list, or split the list.
 
-**If you already have results from an affected version and format:** remove repeated rows. If LOCO=TRUE was used, also remove the rows in which CHR is not the chromosome given by --chrom, and test these variants again with their own --chrom. The other rows are correct. Step 1 does not need to be repeated.
+**If you already have results from an affected version and format:** remove repeated rows. If LOCO=TRUE was used, also remove the rows in which CHR is not the chromosome given by --chrom, and test these variants again with their own --chrom. The other rows are not changed by these issues. Step 1 does not need to be repeated.
 
-PLINK input (--bedFile), and BGEN input without --idstoIncludeFile, are not affected.
+PLINK input (--bedFile), and BGEN input without --idstoIncludeFile, are not affected by these two issues.
+
+VCF and BCF input, version 1.5.5 (earlier versions were not tested): if the list had only one position on a chromosome, the variants at this position were not tested. This is fixed in 1.5.6. See item 11 of the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md).
+
+
+### Using several threads (--nThreads) {#nthreads}
+
+* In Step 2, *--nThreads* > 1 is only used for single-variant tests with *--idstoIncludeFile*. The list is split into parts that are tested in parallel. From version 1.5.6, all other analyses (no --idstoIncludeFile, --groupFile, --condition) use one thread
+* **Versions 1.4.2 - 1.5.5:** rows could be missing from the output with --nThreads > 1, without an error. Please run Step 2 again with version 1.5.6, or with --nThreads=1. See item 7 of the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md)
 
 
 ### full GRM was used for fitting the model in Step 1. Variance ratio MUST be estimated.
@@ -168,6 +178,11 @@ Rscript step2_SPAtests.R        \
 
 * --condition = Genetic marker ids (**chr:pos:ref:alt**) separated by comma. e.g.chr3:101651171:C:T,chr3:101651186:G:A
 * conditioning markers MUST be specified in the same order as stored in the dosage file (e.g. in the VCF file)
+* For VCF, BCF and SAV input, all conditioning markers must be in the file. Markers that are not in the file, or not in its order, are ignored without an error
+* For PLINK input, use the IDs in the second column of the bim file
+* BGEN input does not work with --condition: Step 2 stops with an error ([#190](https://github.com/saigegit/SAIGE/issues/190)). Please use PLINK, PGEN or VCF input
+* Please use version 1.5.6 or later. Conditional p-values of earlier versions can be wrong. See the [NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md)
+
 ```
 Rscript step2_SPAtests.R        \
         --vcfFile=./input/genotype_100markers.vcf.gz    \
@@ -278,7 +293,7 @@ in the default bgen .sample format
     less -S ./output/genotype_100markers_marker_vcf.txt
 
     ```
-2. An index for the output file. This file contains the progress of the association test. If specifying --is_overwrite_output=FALSE in Step 2, the program will check this index and continue the unfinished analysis instead of starting over from the beginining
+2. An index for the output file. This file contains the progress of the association test. If specifying --is_overwrite_output=FALSE in Step 2, the program will check this index and continue the unfinished analysis instead of starting over from the beginining. Please only do this with version 1.5.6 or later, and not for a run that was started with an earlier version, because rows could be missing (see item 8 of the [1.5.6 NEWS](https://github.com/saigegit/SAIGE/blob/main/NEWS.md))
 
     ```
     less -S ./output/genotype_100markers_marker_vcf.txt.index 
